@@ -3,6 +3,8 @@
 Hide the markup of a =markdown-mode= buffer, and show that of the inline element at point, such as =**bold**=, =`code`=
 or a link, as [[https://github.com/awth13/org-appear][org-appear]] does for Org.
 
+#+html: <video width="462" src="https://github.com/user-attachments/assets/3ff918a7-535c-4fc0-8661-72e92aeb0f86" controls muted></video>
+
 ** Install
 
 #+begin_src emacs-lisp
