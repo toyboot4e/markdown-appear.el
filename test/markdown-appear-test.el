@@ -64,4 +64,37 @@
     (font-lock-ensure)
     (should-not (markdown-appear-test--hidden-p "**"))))
 
+(defun markdown-appear-test--nth-hidden-p (string n)
+  "Whether the Nth STRING of the buffer hides."
+  (save-excursion
+    (goto-char (point-min))
+    (search-forward string nil nil n)
+    (invisible-p (match-beginning 0))))
+
+(ert-deftest markdown-appear-test-element-across-lines ()
+  "An element that a line break splits shows all its markup."
+  (markdown-appear-test--with "Some **bold\ntext** and [a\nlink](https://example.com)\n"
+    (goto-char (point-min))
+    (search-forward "bo")
+    (markdown-appear--show-at-point)
+    (should-not (markdown-appear-test--nth-hidden-p "**" 1))
+    (should-not (markdown-appear-test--nth-hidden-p "**" 2))
+    (search-forward "[a")
+    (markdown-appear--show-at-point)
+    (should-not (markdown-appear-test--nth-hidden-p "](" 1))))
+
+(ert-deftest markdown-appear-test-elements-apart ()
+  "Elements apart show their markup each on its own, and plain text between them none."
+  (markdown-appear-test--with "**one** plain **two**\n**three**\n\n**four**\n"
+    (goto-char (point-min))
+    (search-forward "on")
+    (markdown-appear--show-at-point)
+    (should-not (markdown-appear-test--nth-hidden-p "**" 1))
+    (should (markdown-appear-test--nth-hidden-p "**" 3))
+    (should (markdown-appear-test--nth-hidden-p "**" 5))
+    (search-forward "pla")
+    (markdown-appear--show-at-point)
+    (should (markdown-appear-test--nth-hidden-p "**" 1))
+    (should (markdown-appear-test--nth-hidden-p "**" 3))))
+
 ;;; markdown-appear-test.el ends here

@@ -90,24 +90,31 @@ A font-lock matcher that runs after those of `markdown-mode', and matches nothin
       (seq-some (lambda (face) (memq face markdown-appear-inline-faces))
                 (ensure-list (get-text-property pos 'face)))))
 
+(defun markdown-appear--paragraph ()
+  "The start and the end of the paragraph at point, which an inline element cannot leave."
+  (save-excursion
+    (cons (if (re-search-backward "^[ \t]*$" nil t) (min (point-max) (1+ (match-end 0))) (point-min))
+          (progn (forward-line 0)
+                 (if (re-search-forward "^[ \t]*$" nil t) (match-beginning 0) (point-max))))))
+
 (defun markdown-appear--show-at-point ()
-  "Show the markup of the inline element at point, and hide that of the one shown before."
-  (let* ((bol (line-beginning-position))
-         (eol (line-end-position))
-         (pos (progn
-                (when jit-lock-mode
-                  (jit-lock-fontify-now bol (min (1+ eol) (point-max))))
-                (cond ((markdown-appear--inline-p (point)) (point))
-                      ((and (> (point) bol) (markdown-appear--inline-p (1- (point))))
-                       (1- (point)))))))
+  "Show the markup of the inline element at point, and hide that of the one shown before.
+An element may span lines, as a long link does, but not paragraphs."
+  (pcase-let* ((`(,lo . ,hi) (markdown-appear--paragraph))
+               (pos (progn
+                      (when jit-lock-mode
+                        (jit-lock-fontify-now lo (min (1+ hi) (point-max))))
+                      (cond ((markdown-appear--inline-p (point)) (point))
+                            ((and (> (point) lo) (markdown-appear--inline-p (1- (point))))
+                             (1- (point)))))))
     (if (not pos)
         (when markdown-appear--overlay
           (delete-overlay markdown-appear--overlay))
       (let ((beg pos)
             (end (1+ pos)))
-        (while (and (> beg bol) (markdown-appear--inline-p (1- beg)))
+        (while (and (> beg lo) (markdown-appear--inline-p (1- beg)))
           (setq beg (1- beg)))
-        (while (and (< end eol) (markdown-appear--inline-p end))
+        (while (and (< end hi) (markdown-appear--inline-p end))
           (setq end (1+ end)))
         (unless markdown-appear--overlay
           (setq markdown-appear--overlay (make-overlay beg end))
