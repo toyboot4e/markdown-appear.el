@@ -12,8 +12,8 @@
 ;; `markdown-appear-mode' hides the markup of a `markdown-mode' buffer and shows that of the inline element at point,
 ;; such as **bold**, `code' or a link, as `org-appear' does for Org.
 ;;
-;; Headings, list markers and code block fences can keep their markup while the rest hides: see
-;; `markdown-appear-keep-headings', `markdown-appear-keep-list-markers' and `markdown-appear-keep-code-fences'.
+;; Headings, list markers and code block fences can keep their markup while the rest hides, as
+;; `markdown-appear-keep-headings', `markdown-appear-keep-list-markers' and `markdown-appear-keep-code-fences' set.
 
 ;;; Code:
 

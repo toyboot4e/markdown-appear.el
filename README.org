@@ -17,11 +17,11 @@ or a link, as [[https://github.com/awth13/org-appear][org-appear]] does for Org.
            (markdown-appear-keep-code-fences t)))
 #+end_src
 
-=:vc= needs Emacs 30; on Emacs 29, run =M-x package-vc-install= with the URL instead.
+=:vc= needs Emacs 30.  On Emacs 29, run =M-x package-vc-install= with the URL instead.
 
 ** Try it
 
-In a terminal, without touching your configuration:
+In a terminal, without touching your configuration, run
 
 #+begin_src sh
 emacs -Q -nw --init-directory "$(mktemp -d)" --eval '(progn
@@ -30,4 +30,4 @@ emacs -Q -nw --init-directory "$(mktemp -d)" --eval '(progn
   (markdown-appear-mode))'
 #+end_src
 
-Move the cursor onto the bold text, the code or the link: its markup shows.
+Move the cursor onto the bold text, the code or the link, and its markup shows.
