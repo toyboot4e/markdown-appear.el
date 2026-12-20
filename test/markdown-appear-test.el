@@ -97,4 +97,26 @@
     (should (markdown-appear-test--nth-hidden-p "**" 1))
     (should (markdown-appear-test--nth-hidden-p "**" 3))))
 
+(ert-deftest markdown-appear-test-code-block-apart ()
+  "The hidden fence lines of a code block join no element, nor the lines around them."
+  (markdown-appear-test--with "Text\n```sh\necho\n```\nplain **c**\n"
+    (goto-char (point-min))
+    (search-forward "echo")
+    (goto-char (match-beginning 0))
+    (markdown-appear--show-at-point)
+    (should (markdown-appear-test--nth-hidden-p "```" 1))
+    (search-forward "plain")
+    (goto-char (match-beginning 0))
+    (markdown-appear--show-at-point)
+    (should (markdown-appear-test--nth-hidden-p "```" 2))))
+
+(ert-deftest markdown-appear-test-major-mode-change ()
+  "A change of major mode leaves no markup shown."
+  (markdown-appear-test--with "Some **bold** text\n"
+    (goto-char (point-min))
+    (search-forward "bo")
+    (markdown-appear--show-at-point)
+    (markdown-mode)
+    (should-not (seq-some (lambda (ov) (overlay-get ov 'invisible)) (overlays-in (point-min) (point-max))))))
+
 ;;; markdown-appear-test.el ends here

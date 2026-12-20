@@ -86,9 +86,11 @@ A font-lock matcher that runs after those of `markdown-mode', and matches nothin
 
 (defun markdown-appear--inline-p (pos)
   "Whether POS is in an inline element or its markup."
-  (or (memq 'markdown-markup (ensure-list (get-text-property pos 'invisible)))
-      (seq-some (lambda (face) (memq face markdown-appear-inline-faces))
-                (ensure-list (get-text-property pos 'face)))))
+  (let ((faces (ensure-list (get-text-property pos 'face))))
+    ;; A code block hides its fence lines with their line breaks as markup, which would join it to the lines around
+    (and (not (memq 'markdown-code-face faces))
+         (or (memq 'markdown-markup (ensure-list (get-text-property pos 'invisible)))
+             (seq-some (lambda (face) (memq face markdown-appear-inline-faces)) faces)))))
 
 (defun markdown-appear--paragraph ()
   "The start and the end of the paragraph at point, which an inline element cannot leave."
@@ -122,6 +124,9 @@ An element may span lines, as a long link does, but not paragraphs."
           (overlay-put markdown-appear--overlay 'invisible 'markdown-appear))
         (move-overlay markdown-appear--overlay beg end (current-buffer))))))
 
+(defun markdown-appear--turn-off ()
+  (markdown-appear-mode -1))
+
 ;;;###autoload
 (define-minor-mode markdown-appear-mode
   "Hide Markdown markup, and show that of the inline element at point."
@@ -132,10 +137,13 @@ An element may span lines, as a long link does, but not paragraphs."
       (setq markdown-appear--hid-markup t)
       (markdown-toggle-markup-hiding 1))
     (add-hook 'post-command-hook #'markdown-appear--show-at-point nil t)
+    ;; The overlay would outlive the variable, which a new major mode resets, and show its markup for good
+    (add-hook 'change-major-mode-hook #'markdown-appear--turn-off nil t)
     (font-lock-add-keywords nil '((markdown-appear--show-fences)) 'append)
     (font-lock-flush))
    (t
     (remove-hook 'post-command-hook #'markdown-appear--show-at-point t)
+    (remove-hook 'change-major-mode-hook #'markdown-appear--turn-off t)
     (font-lock-remove-keywords nil '((markdown-appear--show-fences)))
     (when markdown-appear--overlay
       (delete-overlay markdown-appear--overlay)
@@ -145,6 +153,12 @@ An element may span lines, as a long link does, but not paragraphs."
           (setq markdown-appear--hid-markup nil)
           (markdown-toggle-markup-hiding 0))
       (font-lock-flush)))))
+
+(defun markdown-appear-unload-function ()
+  "Remove the advices of `markdown-appear'."
+  (advice-remove 'markdown-fontify-headings #'markdown-appear--keep-heading-markup)
+  (advice-remove 'markdown-fontify-list-items #'markdown-appear--keep-list-markup)
+  nil)
 
 (provide 'markdown-appear)
 
