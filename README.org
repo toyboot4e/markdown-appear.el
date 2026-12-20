@@ -1,1 +1,31 @@
 * markdown-appear.el
+
+Hide the markup of a =markdown-mode= buffer, and show that of the inline element at point, such as =**bold**=, =`code`=
+or a link, as [[https://github.com/awth13/org-appear][org-appear]] does for Org.
+
+** Install
+
+#+begin_src emacs-lisp
+(use-package markdown-appear
+  :vc (:url "https://github.com/toyboot4e/markdown-appear.el")
+  :hook (markdown-mode . markdown-appear-mode)
+  ;; Optional: keep the markup of headings, list items and code block fences
+  :custom ((markdown-appear-keep-headings t)
+           (markdown-appear-keep-list-markers t)
+           (markdown-appear-keep-code-fences t)))
+#+end_src
+
+=:vc= needs Emacs 30; on Emacs 29, run =M-x package-vc-install= with the URL instead.
+
+** Try it
+
+In a terminal, without touching your configuration:
+
+#+begin_src sh
+emacs -Q -nw --init-directory "$(mktemp -d)" --eval '(progn
+  (package-vc-install "https://github.com/toyboot4e/markdown-appear.el")
+  (find-file (make-temp-file "demo" nil ".md" "# Heading\n\n- **bold**, `code` and [a link](https://example.com)\n"))
+  (markdown-appear-mode))'
+#+end_src
+
+Move the cursor onto the bold text, the code or the link: its markup shows.
