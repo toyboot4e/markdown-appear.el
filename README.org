@@ -1,7 +1,7 @@
 * markdown-appear.el
 
-Hide the markup of a =markdown-mode= buffer, and show that of the inline element at point, such as =**bold**=, =`code`=
-or a link, as [[https://github.com/awth13/org-appear][org-appear]] does for Org.
+Hide the markup of a =markdown-mode= buffer, and show that of the element at point, such as =**bold**=, =`code`=,
+a link or a heading, as [[https://github.com/awth13/org-appear][org-appear]] does for Org.
 
 #+html: <video width="462" src="https://github.com/user-attachments/assets/3ff918a7-535c-4fc0-8661-72e92aeb0f86" controls muted></video>
 
@@ -27,6 +27,9 @@ As in org-appear, an option for each kind of element sets whether its markup sho
 |----------------------------------+---------+-----------------------------------------------------------|
 | =markdown-appear-autoemphasis=     | =t=       | emphasis, code and the other inline elements but links    |
 | =markdown-appear-autolinks=        | =t=       | links, URLs and footnotes                                 |
+| =markdown-appear-autoheadings=     | =t=       | the =#= or the underline of the heading at point            |
+
+The =markdown-appear-keep-*= options show that markup everywhere, so the matching option above then has no effect.
 
 ** Try it
 
@@ -39,4 +42,4 @@ emacs -Q -nw --init-directory "$(mktemp -d)" --eval '(progn
   (markdown-appear-mode))'
 #+end_src
 
-Move the cursor onto the bold text, the code or the link, and its markup shows.
+Move the cursor onto the heading, the bold text, the code or the link, and its markup shows.

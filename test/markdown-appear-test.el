@@ -21,7 +21,7 @@
     (goto-char (point-min))
     (search-forward string)
     (let ((pos (match-beginning 0)))
-      (or (invisible-p pos) (and (get-text-property pos 'display) t)))))
+      (or (invisible-p pos) (not (memq (get-char-property pos 'display) '(nil markdown-appear)))))))
 
 (ert-deftest markdown-appear-test-hides-inline-markup ()
   (markdown-appear-test--with "Some **bold** and `code`\n"
@@ -125,11 +125,33 @@
   (search-forward string)
   (markdown-appear--show-at-point))
 
+(ert-deftest markdown-appear-test-heading-at-point ()
+  "The heading at point shows its markup, and that of the inline element at point."
+  (markdown-appear-test--with "# One ##\n## Two **b**\n\nThree\n===\n\ntext\n"
+    (markdown-appear-test--at "One")
+    (should-not (markdown-appear-test--hidden-p "# One"))
+    (should-not (markdown-appear-test--hidden-p "##\n"))
+    (should (markdown-appear-test--hidden-p "## Two"))
+    (markdown-appear-test--at "Two")
+    (should (markdown-appear-test--hidden-p "# One"))
+    (should-not (markdown-appear-test--hidden-p "## Two"))
+    (should (markdown-appear-test--hidden-p "**"))
+    (markdown-appear-test--at "**b")
+    (should-not (markdown-appear-test--hidden-p "## Two"))
+    (should-not (markdown-appear-test--hidden-p "**"))
+    (markdown-appear-test--at "Three")
+    (should-not (markdown-appear-test--hidden-p "==="))
+    (markdown-appear-test--at "text")
+    (should (markdown-appear-test--hidden-p "==="))))
+
 (ert-deftest markdown-appear-test-elements-turned-off ()
   "Each kind of element stays hidden at point when its option is off."
   (let ((text "# Head\n\n**bold** and [link](https://example.com)\n"))
-    (let ((markdown-appear-autoemphasis nil))
+    (let ((markdown-appear-autoheadings nil)
+          (markdown-appear-autoemphasis nil))
       (markdown-appear-test--with text
+        (markdown-appear-test--at "Head")
+        (should (markdown-appear-test--hidden-p "#"))
         (markdown-appear-test--at "bold")
         (should (markdown-appear-test--hidden-p "**"))
         (markdown-appear-test--at "link")

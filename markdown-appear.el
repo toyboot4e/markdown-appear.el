@@ -9,9 +9,9 @@
 
 ;;; Commentary:
 
-;; `markdown-appear-mode' hides the markup of a `markdown-mode' buffer and shows that of the inline element at point,
-;; such as **bold**, `code' or a link, as `org-appear' does for Org.  As there, an option for each kind of element sets
-;; whether it shows.
+;; `markdown-appear-mode' hides the markup of a `markdown-mode' buffer and shows that of the element at point, such as
+;; **bold**, `code', a link or a heading, as `org-appear' does for Org.  As there, an option for each kind of element
+;; sets whether it shows.
 ;;
 ;; Headings, list markers and code block fences can keep their markup while the rest hides, as
 ;; `markdown-appear-keep-headings', `markdown-appear-keep-list-markers' and `markdown-appear-keep-code-fences' set.
@@ -42,6 +42,11 @@
 
 (defcustom markdown-appear-autolinks t
   "Whether links, URLs and footnotes show their markup at point."
+  :type 'boolean)
+
+(defcustom markdown-appear-autoheadings t
+  "Whether the heading at point shows its markup.
+Does not have an effect if `markdown-appear-keep-headings' is non-nil."
   :type 'boolean)
 
 (defcustom markdown-appear-inline-faces
@@ -150,6 +155,14 @@ A font-lock matcher that runs after those of `markdown-mode', and matches nothin
               markdown-appear-autoemphasis)
         (list (cons beg end))))))
 
+(defun markdown-appear--heading ()
+  "The regions to show for the heading at point, which spans two lines if underlined."
+  (let ((bol (line-beginning-position)))
+    (when (get-text-property bol 'markdown-heading)
+      (markdown-appear--runs (previous-single-property-change (1+ bol) 'markdown-heading nil (point-min))
+                             (next-single-property-change bol 'markdown-heading nil (point-max))
+                             (lambda (p) (equal (get-text-property p 'display) ""))))))
+
 (defun markdown-appear--show (regions)
   "Show the markup in REGIONS, and hide that shown before.
 Each is (PROPERTY BEG . END), where PROPERTY is the one that hides the markup, `invisible' or `display'."
@@ -172,14 +185,18 @@ An inline element may span lines, as a long link does, but not paragraphs."
     (when jit-lock-mode
       (jit-lock-fontify-now lo (min (1+ hi) (point-max))))
     (markdown-appear--show
-     (mapcar (apply-partially #'cons 'invisible) (markdown-appear--inline-element lo hi)))))
+     (append
+      (mapcar (apply-partially #'cons 'invisible)
+              (markdown-appear--inline-element lo hi))
+      (mapcar (apply-partially #'cons 'display)
+              (and markdown-appear-autoheadings (markdown-appear--heading)))))))
 
 (defun markdown-appear--turn-off ()
   (markdown-appear-mode -1))
 
 ;;;###autoload
 (define-minor-mode markdown-appear-mode
-  "Hide Markdown markup, and show that of the inline element at point."
+  "Hide Markdown markup, and show that of the element at point."
   :lighter nil
   (cond
    (markdown-appear-mode
