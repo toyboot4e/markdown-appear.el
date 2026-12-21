@@ -97,6 +97,15 @@
     (should (markdown-appear-test--nth-hidden-p "**" 1))
     (should (markdown-appear-test--nth-hidden-p "**" 3))))
 
+(ert-deftest markdown-appear-test-later-paragraph ()
+  "An element in a paragraph after a blank line shows its closing markup too."
+  (markdown-appear-test--with "First\n\nSome `code` here\n"
+    (goto-char (point-min))
+    (search-forward "co")
+    (markdown-appear--show-at-point)
+    (should-not (markdown-appear-test--nth-hidden-p "`" 1))
+    (should-not (markdown-appear-test--nth-hidden-p "`" 2))))
+
 (ert-deftest markdown-appear-test-code-block-apart ()
   "The hidden fence lines of a code block join no element, nor the lines around them."
   (markdown-appear-test--with "Text\n```sh\necho\n```\nplain **c**\n"

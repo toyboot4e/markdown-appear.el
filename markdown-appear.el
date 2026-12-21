@@ -94,10 +94,11 @@ A font-lock matcher that runs after those of `markdown-mode', and matches nothin
 
 (defun markdown-appear--paragraph ()
   "The start and the end of the paragraph at point, which an inline element cannot leave."
-  (save-excursion
-    (cons (if (re-search-backward "^[ \t]*$" nil t) (min (point-max) (1+ (match-end 0))) (point-min))
-          (progn (forward-line 0)
-                 (if (re-search-forward "^[ \t]*$" nil t) (match-beginning 0) (point-max))))))
+  (cons (save-excursion
+          (if (re-search-backward "^[ \t]*$" nil t) (min (point-max) (1+ (match-end 0))) (point-min)))
+        (save-excursion
+          (forward-line 0)
+          (if (re-search-forward "^[ \t]*$" nil t) (match-beginning 0) (point-max)))))
 
 (defun markdown-appear--show-at-point ()
   "Show the markup of the inline element at point, and hide that of the one shown before.
