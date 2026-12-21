@@ -11,7 +11,7 @@
 
 ;; `markdown-appear-mode' hides the markup of a `markdown-mode' buffer and shows that of the element at point, such as
 ;; **bold**, `code', a link or a heading, as `org-appear' does for Org.  As there, an option for each kind of element
-;; sets whether it shows.
+;; sets whether it shows, from `markdown-appear-autoemphasis' to `markdown-appear-autocode-fences'.
 ;;
 ;; Headings, list markers and code block fences can keep their markup while the rest hides, as
 ;; `markdown-appear-keep-headings', `markdown-appear-keep-list-markers' and `markdown-appear-keep-code-fences' set.
@@ -52,6 +52,11 @@ Does not have an effect if `markdown-appear-keep-headings' is non-nil."
 (defcustom markdown-appear-autolist-markers nil
   "Whether the list item on the line at point shows its marker rather than a bullet.
 Does not have an effect if `markdown-appear-keep-list-markers' is non-nil."
+  :type 'boolean)
+
+(defcustom markdown-appear-autocode-fences nil
+  "Whether the code block at point shows its fence lines, which moves the lines below.
+Does not have an effect if `markdown-appear-keep-code-fences' is non-nil."
   :type 'boolean)
 
 (defcustom markdown-appear-inline-faces
@@ -175,6 +180,14 @@ A font-lock matcher that runs after those of `markdown-mode', and matches nothin
                            (and (get-text-property p 'display)
                                 (memq 'markdown-list-face (markdown-appear--faces p))))))
 
+(defun markdown-appear--code-fences ()
+  "The regions to show for the fence lines of the code block at point."
+  (pcase (markdown-get-enclosing-fenced-block-construct (point))
+    (`(,beg ,end . ,_)
+     (save-excursion
+       (list (cons beg (progn (goto-char beg) (line-beginning-position 2)))
+             (cons (progn (goto-char end) (line-beginning-position)) (line-beginning-position 2)))))))
+
 (defun markdown-appear--show (regions)
   "Show the markup in REGIONS, and hide that shown before.
 Each is (PROPERTY BEG . END), where PROPERTY is the one that hides the markup, `invisible' or `display'."
@@ -199,7 +212,8 @@ An inline element may span lines, as a long link does, but not paragraphs."
     (markdown-appear--show
      (append
       (mapcar (apply-partially #'cons 'invisible)
-              (markdown-appear--inline-element lo hi))
+              (append (markdown-appear--inline-element lo hi)
+                      (and markdown-appear-autocode-fences (markdown-appear--code-fences))))
       (mapcar (apply-partially #'cons 'display)
               (append (and markdown-appear-autoheadings (markdown-appear--heading))
                       (and markdown-appear-autolist-markers (markdown-appear--list-marker))))))))

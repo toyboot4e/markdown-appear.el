@@ -29,6 +29,7 @@ As in org-appear, an option for each kind of element sets whether its markup sho
 | =markdown-appear-autolinks=        | =t=       | links, URLs and footnotes                                 |
 | =markdown-appear-autoheadings=     | =t=       | the =#= or the underline of the heading at point            |
 | =markdown-appear-autolist-markers= | =nil=     | the marker of the list item on the current line           |
+| =markdown-appear-autocode-fences=  | =nil=     | the fences of the code block at point, moving lines below |
 
 The =markdown-appear-keep-*= options show that markup everywhere, so the matching option above then has no effect.
 
