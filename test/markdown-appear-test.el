@@ -119,6 +119,19 @@
     (markdown-appear--show-at-point)
     (should (markdown-appear-test--nth-hidden-p "```" 2))))
 
+(defun markdown-appear-test--at (string)
+  "Move to the end of the first STRING of the buffer, as a command would."
+  (goto-char (point-min))
+  (search-forward string)
+  (markdown-appear--show-at-point))
+
+(ert-deftest markdown-appear-test-turning-off-drops-overlays ()
+  (markdown-appear-test--with "# Head **bold**\n"
+    (markdown-appear-test--at "bold")
+    (should (overlays-in (point-min) (point-max)))
+    (markdown-appear-mode -1)
+    (should-not (overlays-in (point-min) (point-max)))))
+
 (ert-deftest markdown-appear-test-major-mode-change ()
   "A change of major mode leaves no markup shown."
   (markdown-appear-test--with "Some **bold** text\n"

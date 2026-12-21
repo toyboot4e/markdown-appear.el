@@ -46,8 +46,8 @@ The text around point that has one of them, or hidden markup, makes up the eleme
 
 (defvar markdown-appear-mode)
 
-(defvar-local markdown-appear--overlay nil
-  "The overlay that shows the markup of the inline element at point.")
+(defvar-local markdown-appear--overlays nil
+  "The overlays that show the markup of the elements at point.")
 
 (defvar-local markdown-appear--hid-markup nil
   "Whether `markdown-appear-mode' turned on markup hiding, to turn it off again.")
@@ -86,7 +86,7 @@ A font-lock matcher that runs after those of `markdown-mode', and matches nothin
 
 (defun markdown-appear--inline-p (pos)
   "Whether POS is in an inline element or its markup."
-  (let ((faces (ensure-list (get-text-property pos 'face))))
+  (let ((faces (markdown-appear--faces pos)))
     ;; A code block hides its fence lines with their line breaks as markup, which would join it to the lines around
     (and (not (memq 'markdown-code-face faces))
          (or (memq 'markdown-markup (ensure-list (get-text-property pos 'invisible)))
@@ -100,30 +100,46 @@ A font-lock matcher that runs after those of `markdown-mode', and matches nothin
           (forward-line 0)
           (if (re-search-forward "^[ \t]*$" nil t) (match-beginning 0) (point-max)))))
 
+(defun markdown-appear--faces (pos)
+  "The faces of the text at POS."
+  (ensure-list (get-text-property pos 'face)))
+
+(defun markdown-appear--inline-element (lo hi)
+  "The regions to show for the inline element at point, which lies between LO and HI."
+  (when-let* ((pos (cond ((markdown-appear--inline-p (point)) (point))
+                         ((and (> (point) lo) (markdown-appear--inline-p (1- (point))))
+                          (1- (point))))))
+    (let ((beg pos)
+          (end (1+ pos)))
+      (while (and (> beg lo) (markdown-appear--inline-p (1- beg)))
+        (setq beg (1- beg)))
+      (while (and (< end hi) (markdown-appear--inline-p end))
+        (setq end (1+ end)))
+      (list (cons beg end)))))
+
+(defun markdown-appear--show (regions)
+  "Show the markup in REGIONS, and hide that shown before.
+Each is (PROPERTY BEG . END), where PROPERTY is the one that hides the markup, `invisible' or `display'."
+  (let ((old markdown-appear--overlays))
+    (setq markdown-appear--overlays
+          (mapcar (pcase-lambda (`(,hiding ,beg . ,end))
+                    (let ((overlay (or (pop old) (make-overlay beg end))))
+                      (move-overlay overlay beg end)
+                      ;; Overlays win over text properties, and this symbol means nothing to either property
+                      (dolist (prop '(invisible display))
+                        (overlay-put overlay prop (and (eq prop hiding) 'markdown-appear)))
+                      overlay))
+                  regions))
+    (mapc #'delete-overlay old)))
+
 (defun markdown-appear--show-at-point ()
-  "Show the markup of the inline element at point, and hide that of the one shown before.
-An element may span lines, as a long link does, but not paragraphs."
-  (pcase-let* ((`(,lo . ,hi) (markdown-appear--paragraph))
-               (pos (progn
-                      (when jit-lock-mode
-                        (jit-lock-fontify-now lo (min (1+ hi) (point-max))))
-                      (cond ((markdown-appear--inline-p (point)) (point))
-                            ((and (> (point) lo) (markdown-appear--inline-p (1- (point))))
-                             (1- (point)))))))
-    (if (not pos)
-        (when markdown-appear--overlay
-          (delete-overlay markdown-appear--overlay))
-      (let ((beg pos)
-            (end (1+ pos)))
-        (while (and (> beg lo) (markdown-appear--inline-p (1- beg)))
-          (setq beg (1- beg)))
-        (while (and (< end hi) (markdown-appear--inline-p end))
-          (setq end (1+ end)))
-        (unless markdown-appear--overlay
-          (setq markdown-appear--overlay (make-overlay beg end))
-          ;; Overlays win over text properties, and this symbol is not in the invisibility spec
-          (overlay-put markdown-appear--overlay 'invisible 'markdown-appear))
-        (move-overlay markdown-appear--overlay beg end (current-buffer))))))
+  "Show the markup of the elements at point, and hide that of those shown before.
+An inline element may span lines, as a long link does, but not paragraphs."
+  (pcase-let ((`(,lo . ,hi) (markdown-appear--paragraph)))
+    (when jit-lock-mode
+      (jit-lock-fontify-now lo (min (1+ hi) (point-max))))
+    (markdown-appear--show
+     (mapcar (apply-partially #'cons 'invisible) (markdown-appear--inline-element lo hi)))))
 
 (defun markdown-appear--turn-off ()
   (markdown-appear-mode -1))
@@ -146,9 +162,7 @@ An element may span lines, as a long link does, but not paragraphs."
     (remove-hook 'post-command-hook #'markdown-appear--show-at-point t)
     (remove-hook 'change-major-mode-hook #'markdown-appear--turn-off t)
     (font-lock-remove-keywords nil '((markdown-appear--show-fences)))
-    (when markdown-appear--overlay
-      (delete-overlay markdown-appear--overlay)
-      (setq markdown-appear--overlay nil))
+    (markdown-appear--show nil)
     (if markdown-appear--hid-markup
         (progn
           (setq markdown-appear--hid-markup nil)
