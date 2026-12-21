@@ -144,6 +144,13 @@
     (markdown-appear-test--at "text")
     (should (markdown-appear-test--hidden-p "==="))))
 
+(ert-deftest markdown-appear-test-list-marker-at-point ()
+  (dolist (markdown-appear-autolist-markers '(nil t))
+    (markdown-appear-test--with "- one\n- two\n"
+      (markdown-appear-test--at "one")
+      (should (eq (markdown-appear-test--hidden-p "- one") (not markdown-appear-autolist-markers)))
+      (should (markdown-appear-test--hidden-p "- two")))))
+
 (ert-deftest markdown-appear-test-elements-turned-off ()
   "Each kind of element stays hidden at point when its option is off."
   (let ((text "# Head\n\n**bold** and [link](https://example.com)\n"))

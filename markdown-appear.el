@@ -49,6 +49,11 @@
 Does not have an effect if `markdown-appear-keep-headings' is non-nil."
   :type 'boolean)
 
+(defcustom markdown-appear-autolist-markers nil
+  "Whether the list item on the line at point shows its marker rather than a bullet.
+Does not have an effect if `markdown-appear-keep-list-markers' is non-nil."
+  :type 'boolean)
+
 (defcustom markdown-appear-inline-faces
   '(markdown-markup-face markdown-bold-face markdown-italic-face markdown-strike-through-face
     markdown-inline-code-face markdown-link-face markdown-missing-link-face markdown-url-face
@@ -163,6 +168,13 @@ A font-lock matcher that runs after those of `markdown-mode', and matches nothin
                              (next-single-property-change bol 'markdown-heading nil (point-max))
                              (lambda (p) (equal (get-text-property p 'display) ""))))))
 
+(defun markdown-appear--list-marker ()
+  "The regions to show for the list marker on the line at point."
+  (markdown-appear--runs (line-beginning-position) (line-end-position)
+                         (lambda (p)
+                           (and (get-text-property p 'display)
+                                (memq 'markdown-list-face (markdown-appear--faces p))))))
+
 (defun markdown-appear--show (regions)
   "Show the markup in REGIONS, and hide that shown before.
 Each is (PROPERTY BEG . END), where PROPERTY is the one that hides the markup, `invisible' or `display'."
@@ -189,7 +201,8 @@ An inline element may span lines, as a long link does, but not paragraphs."
       (mapcar (apply-partially #'cons 'invisible)
               (markdown-appear--inline-element lo hi))
       (mapcar (apply-partially #'cons 'display)
-              (and markdown-appear-autoheadings (markdown-appear--heading)))))))
+              (append (and markdown-appear-autoheadings (markdown-appear--heading))
+                      (and markdown-appear-autolist-markers (markdown-appear--list-marker))))))))
 
 (defun markdown-appear--turn-off ()
   (markdown-appear-mode -1))

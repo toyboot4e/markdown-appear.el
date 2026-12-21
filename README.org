@@ -28,6 +28,7 @@ As in org-appear, an option for each kind of element sets whether its markup sho
 | =markdown-appear-autoemphasis=     | =t=       | emphasis, code and the other inline elements but links    |
 | =markdown-appear-autolinks=        | =t=       | links, URLs and footnotes                                 |
 | =markdown-appear-autoheadings=     | =t=       | the =#= or the underline of the heading at point            |
+| =markdown-appear-autolist-markers= | =nil=     | the marker of the list item on the current line           |
 
 The =markdown-appear-keep-*= options show that markup everywhere, so the matching option above then has no effect.
 
