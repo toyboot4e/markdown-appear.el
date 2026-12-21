@@ -110,6 +110,16 @@ A font-lock matcher that runs after those of `markdown-mode', and matches nothin
       (forward-line 1)))
   nil)
 
+(defun markdown-appear--show-bare-urls (limit)
+  "Show the URL of each link from point to LIMIT whose text is empty, as [](URL), which would hide whole.
+A font-lock matcher that runs after those of `markdown-mode', and matches nothing."
+  (while (re-search-forward markdown-regex-link-inline limit t)
+    (when (and (= (match-beginning 3) (match-end 3))
+               (match-beginning 6)
+               (memq 'markdown-url-face (markdown-appear--faces (match-beginning 6))))
+      (remove-list-of-text-properties (match-beginning 6) (match-end 6) '(invisible))))
+  nil)
+
 (advice-add 'markdown-fontify-headings :around #'markdown-appear--keep-heading-markup)
 (advice-add 'markdown-fontify-list-items :around #'markdown-appear--keep-list-markup)
 
@@ -233,12 +243,12 @@ An inline element may span lines, as a long link does, but not paragraphs."
     (add-hook 'post-command-hook #'markdown-appear--show-at-point nil t)
     ;; The overlay would outlive the variable, which a new major mode resets, and show its markup for good
     (add-hook 'change-major-mode-hook #'markdown-appear--turn-off nil t)
-    (font-lock-add-keywords nil '((markdown-appear--show-fences)) 'append)
+    (font-lock-add-keywords nil '((markdown-appear--show-fences) (markdown-appear--show-bare-urls)) 'append)
     (font-lock-flush))
    (t
     (remove-hook 'post-command-hook #'markdown-appear--show-at-point t)
     (remove-hook 'change-major-mode-hook #'markdown-appear--turn-off t)
-    (font-lock-remove-keywords nil '((markdown-appear--show-fences)))
+    (font-lock-remove-keywords nil '((markdown-appear--show-fences) (markdown-appear--show-bare-urls)))
     (markdown-appear--show nil)
     (if markdown-appear--hid-markup
         (progn

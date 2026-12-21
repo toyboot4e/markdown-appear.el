@@ -196,4 +196,10 @@
     (markdown-mode)
     (should-not (seq-some (lambda (ov) (overlay-get ov 'invisible)) (overlays-in (point-min) (point-max))))))
 
+(ert-deftest markdown-appear-test-shows-url-of-empty-link ()
+  (markdown-appear-test--with "a [](https://ex.com) b [t](https://ex.org) c\n"
+    (should (markdown-appear-test--hidden-p "[]("))
+    (should-not (markdown-appear-test--hidden-p "https://ex.com"))
+    (should (markdown-appear-test--hidden-p "https://ex.org"))))
+
 ;;; markdown-appear-test.el ends here
