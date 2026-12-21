@@ -11,9 +11,8 @@ a link or a heading, as [[https://github.com/awth13/org-appear][org-appear]] doe
 (use-package markdown-appear
   :vc (:url "https://github.com/toyboot4e/markdown-appear.el")
   :hook (markdown-mode . markdown-appear-mode)
-  ;; Optional: keep the markup of headings, list items and code block fences
-  :custom ((markdown-appear-keep-headings t)
-           (markdown-appear-keep-list-markers t)
+  ;; Optional: keep the markup of list items and code block fences
+  :custom ((markdown-appear-keep-list-markers t)
            (markdown-appear-keep-code-fences t)))
 #+end_src
 
