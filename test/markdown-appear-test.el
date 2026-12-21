@@ -125,6 +125,22 @@
   (search-forward string)
   (markdown-appear--show-at-point))
 
+(ert-deftest markdown-appear-test-elements-turned-off ()
+  "Each kind of element stays hidden at point when its option is off."
+  (let ((text "# Head\n\n**bold** and [link](https://example.com)\n"))
+    (let ((markdown-appear-autoemphasis nil))
+      (markdown-appear-test--with text
+        (markdown-appear-test--at "bold")
+        (should (markdown-appear-test--hidden-p "**"))
+        (markdown-appear-test--at "link")
+        (should-not (markdown-appear-test--hidden-p "["))))
+    (let ((markdown-appear-autolinks nil))
+      (markdown-appear-test--with text
+        (markdown-appear-test--at "link")
+        (should (markdown-appear-test--hidden-p "["))
+        (markdown-appear-test--at "bold")
+        (should-not (markdown-appear-test--hidden-p "**"))))))
+
 (ert-deftest markdown-appear-test-turning-off-drops-overlays ()
   (markdown-appear-test--with "# Head **bold**\n"
     (markdown-appear-test--at "bold")

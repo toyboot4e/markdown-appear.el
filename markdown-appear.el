@@ -10,7 +10,8 @@
 ;;; Commentary:
 
 ;; `markdown-appear-mode' hides the markup of a `markdown-mode' buffer and shows that of the inline element at point,
-;; such as **bold**, `code' or a link, as `org-appear' does for Org.
+;; such as **bold**, `code' or a link, as `org-appear' does for Org.  As there, an option for each kind of element sets
+;; whether it shows.
 ;;
 ;; Headings, list markers and code block fences can keep their markup while the rest hides, as
 ;; `markdown-appear-keep-headings', `markdown-appear-keep-list-markers' and `markdown-appear-keep-code-fences' set.
@@ -35,6 +36,14 @@
   "Whether code blocks keep their fence lines while markup hides."
   :type 'boolean)
 
+(defcustom markdown-appear-autoemphasis t
+  "Whether emphasis, code and the other inline elements but links show their markup at point."
+  :type 'boolean)
+
+(defcustom markdown-appear-autolinks t
+  "Whether links, URLs and footnotes show their markup at point."
+  :type 'boolean)
+
 (defcustom markdown-appear-inline-faces
   '(markdown-markup-face markdown-bold-face markdown-italic-face markdown-strike-through-face
     markdown-inline-code-face markdown-link-face markdown-missing-link-face markdown-url-face
@@ -45,6 +54,11 @@ The text around point that has one of them, or hidden markup, makes up the eleme
   :type '(repeat face))
 
 (defvar markdown-appear-mode)
+
+(defconst markdown-appear--link-faces
+  '(markdown-link-face markdown-missing-link-face markdown-url-face markdown-plain-url-face
+    markdown-link-title-face markdown-reference-face markdown-footnote-marker-face)
+  "The faces that tell a link from the other inline elements.")
 
 (defvar-local markdown-appear--overlays nil
   "The overlays that show the markup of the elements at point.")
@@ -104,6 +118,20 @@ A font-lock matcher that runs after those of `markdown-mode', and matches nothin
   "The faces of the text at POS."
   (ensure-list (get-text-property pos 'face)))
 
+(defun markdown-appear--runs (beg end pred)
+  "The regions from BEG to END, (BEG . END) each, whose positions all satisfy PRED."
+  (let (runs start)
+    (while (< beg end)
+      (if (funcall pred beg)
+          (setq start (or start beg))
+        (when start
+          (push (cons start beg) runs)
+          (setq start nil)))
+      (setq beg (1+ beg)))
+    (when start
+      (push (cons start end) runs))
+    runs))
+
 (defun markdown-appear--inline-element (lo hi)
   "The regions to show for the inline element at point, which lies between LO and HI."
   (when-let* ((pos (cond ((markdown-appear--inline-p (point)) (point))
@@ -115,7 +143,12 @@ A font-lock matcher that runs after those of `markdown-mode', and matches nothin
         (setq beg (1- beg)))
       (while (and (< end hi) (markdown-appear--inline-p end))
         (setq end (1+ end)))
-      (list (cons beg end)))))
+      (when (if (markdown-appear--runs beg end
+                                       (lambda (p)
+                                         (seq-intersection (markdown-appear--faces p) markdown-appear--link-faces)))
+                markdown-appear-autolinks
+              markdown-appear-autoemphasis)
+        (list (cons beg end))))))
 
 (defun markdown-appear--show (regions)
   "Show the markup in REGIONS, and hide that shown before.

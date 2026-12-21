@@ -19,6 +19,15 @@ or a link, as [[https://github.com/awth13/org-appear][org-appear]] does for Org.
 
 =:vc= needs Emacs 30.  On Emacs 29, run =M-x package-vc-install= with the URL instead.
 
+** Customize
+
+As in org-appear, an option for each kind of element sets whether its markup shows at point.
+
+| Option                           | Default | Shows                                                     |
+|----------------------------------+---------+-----------------------------------------------------------|
+| =markdown-appear-autoemphasis=     | =t=       | emphasis, code and the other inline elements but links    |
+| =markdown-appear-autolinks=        | =t=       | links, URLs and footnotes                                 |
+
 ** Try it
 
 In a terminal, without touching your configuration, run
